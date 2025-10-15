@@ -6,6 +6,36 @@ function parse_commandline()
     project_base = chop(Base.active_project(), tail=length("Project.toml"))
 
     @add_arg_table s begin
+        "--attack_timing"
+            help = "Attack timing mode: fixed, grid, or opt"
+            arg_type = String
+            default = "fixed"
+
+        "--dt_min"
+            help = "Minimum time interval between attacks (minutes)"
+            arg_type = Float64
+            default = 0.0
+
+        "--dt_max"
+            help = "Maximum time interval between attacks (minutes)"
+            arg_type = Float64
+            default = 10.0
+
+        "--dt_step"
+            help = "Step size for timing grid search (minutes)"
+            arg_type = Float64
+            default = 1.0
+
+        "--ramp_rate_source"
+            help = "Use 'case' ramp rates (from data) or 'default' uniform rate"
+            arg_type = String
+            default = "case"
+
+        "--ramp_rate_default"
+            help = "Default ramp rate as fraction of Pmax per minute"
+            arg_type = Float64
+            default = 0.05
+        
         "--case", "-c"
         help = "case file"
         arg_type = String
