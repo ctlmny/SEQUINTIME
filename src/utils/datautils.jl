@@ -2,6 +2,39 @@
 #
 # Contains utility functions to process the data dict in PowerModels
 
+#new ramp rate parsing function
+
+function parse_ramp_rates(data::Dict, source::String, default_rate::Float64)
+    R_up = Dict{Int,Float64}()
+    R_down = Dict{Int,Float64}()
+
+    for (i_str, gen) in data["gen"]
+        i = parse(Int, i_str)
+        pmax = gen["pmax"]
+
+        if source == "case"
+            if haskey(gen, "ramp_30")
+                R_up[i] = gen["ramp_30"] / 30.0  # MW/30min -> MW/min
+                R_down[i] = R_up[i]
+            elseif haskey(gen, "ramp_10")
+                R_up[i] = gen["ramp_10"] / 10.0
+                R_down[i] = R_up[i]
+            elseif haskey(gen, "ramp_agc")
+                R_up[i] = gen["ramp_agc"]
+                R_down[i] = gen["ramp_agc"]
+            else
+                R_up[i] = default_rate * pmax
+                R_down[i] = default_rate * pmax
+            end
+        else
+            R_up[i] = default_rate * pmax
+            R_down[i] = default_rate * pmax
+        end
+    end
+
+    return R_up, R_down
+end
+
 """ set generation limits to zero when pmax/qmax are positive """
 function modify_generation_limits!(case_data::Dict)
     for (_, gen) in get(case_data, "gen", [])

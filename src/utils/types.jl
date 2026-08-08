@@ -6,11 +6,17 @@
 struct Solution
     lines::Vector
     generators::Vector
+    timings::Vector{Float64}    #new
     load_shed::Float64
+    time_integrated_shed::Float64 # NEW: Time-integrated load shed
     stats::Dict{Symbol,Any}
 end
 
-Solution() = Solution([], [], NaN, Dict())
+Solution() = Solution([], [], Float64[], NaN, NaN, Dict())
+
+# Add this backward-compatible constructor for original SEQUIN code
+Solution(lines, generators, load_shed, stats) = 
+    Solution(lines, generators, Float64[], load_shed, 0.0, stats)
 
 function Base.show(io::IO, solution::Solution)
     longest_field_name =
@@ -103,10 +109,23 @@ mutable struct IterData
     next_loads::Dict
     prev_gen_setpoints::Dict
     next_gen_setpoints::Dict
+    prev_pg::Dict{Int,Float64}  # NEW: Previous generator outputs
+    timings::Vector{Float64}    # NEW: Δt per round
     prev_br_pf::Dict
     next_br_pf::Dict
     solution::Solution
 end
 
 IterData(loads, setpoints, pf) = 
-    IterData([], loads, Dict(), setpoints, Dict(), pf, pf, Solution())
+    IterData(
+        Int[],              # lines
+        loads,              # prev_loads
+        Dict(),             # next_loads
+        setpoints,          # prev_gen_setpoints
+        Dict(),             # next_gen_setpoints
+        setpoints,          # prev_pg (initialize with setpoints)
+        Float64[],          # timings (empty initially)
+        pf,                 # prev_br_pf
+        Dict(),             # next_br_pf
+        Solution()          # solution
+    )

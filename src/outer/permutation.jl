@@ -102,7 +102,8 @@ function solve_partial_interdiction(cliargs::Dict, data::Dict, ref::Dict,
     objective_value = JuMP.objective_value(model)
     # objective_value = recompute_objective_value(data, ref,
     #     curr_lines, curr_gens, setpoints, cliargs)
-    it_data.solution = Solution(curr_lines, curr_gens, objective_value, Dict())
+    it_data.solution = Solution(curr_lines, curr_gens, Float64[], objective_value, 0.0, Dict())
+
 
     return model
 end

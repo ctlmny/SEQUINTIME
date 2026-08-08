@@ -53,15 +53,21 @@ global_logger(debug_logger)
 # For simple debugging
 const DEBUG = true
 
+include("inner/dc-ls-timed.jl")
+include("outer/ours-timed.jl")
+
 function main()
     cliargs = parse_commandline()
 
     # print input parameters
-    pretty_table(cliargs,
-        title="CLI Parameters",
-        title_alignment=:c,
-        title_same_width_as_table=true,
-        show_header=false)
+    println("\n" * "="^50)
+    println("CLI Parameters")
+    println("="^50)
+    for k in sort(collect(keys(cliargs)))
+        v = cliargs[k]
+        println("  ", rpad(k, 30), ": ", v)
+    end
+    println("="^50 * "\n")
 
     validate_parameters(cliargs)
     files = get_filenames_with_paths(cliargs)
@@ -69,8 +75,20 @@ function main()
     return
 end
 
+
 function run(cliargs, files)
     mp_file = files.mp_file
+
+# new problem type for timed load shed
+
+    if cliargs["problem"] == "SEQUIN-T"
+        
+        
+        results = run_approach_timed(cliargs, mp_file)
+        write_results(cliargs, results)
+        println(results)
+        return
+    end
 
     if !cliargs["rerun"]
         config_data = get_config_data(cliargs)
