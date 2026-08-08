@@ -20,3 +20,6 @@
 
 # Other
 __pycache__
+
+# Generated experiment output
+output/

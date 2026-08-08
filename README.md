@@ -95,6 +95,8 @@ The above command illustrates the intended interface for running code from this 
 
     * `impact` This runs the greedy criticality heuristic, which identifies sequential failures by greedily selecting the line with the highest load shed. 
 
+    * `SEQUIN-T` This runs the timing-aware SEQUIN variant with adjustable inter-failure timing and generator ramp rates. See [SEQUIN-T](#sequin-t) below.
+
 * `--timeout` This sets a timeout for the optimizer
 
 * `--optimality_gap` This sets the optimality gap for the optimizer
@@ -114,6 +116,98 @@ The above command illustrates the intended interface for running code from this 
 * `--rerun` This option needs to be set to allow the code to be re-run. 
 
 * `--do_perturb_loads` This option is a boolean value determining whether loads in the network should first be perturbed before initializing equilibrium.
+
+### SEQUIN-T flags
+
+SEQUIN-T extends SEQUIN with **inter-failure timing** and **adjustable generator ramp rates**. The defender model enforces `pg ∈ [prev_pg − R_down·Δt, prev_pg + R_up·Δt]` between successive line failures, so the time gap Δt between attacks affects transient load shed.
+
+* `--attack_timing` Timing selection mode: `fixed` (use `--dt_max` between failures), `grid` (search over a timing grid), or `opt` (not yet implemented).
+
+* `--dt_min` Minimum inter-failure interval in minutes (default: `0.0`).
+
+* `--dt_max` Maximum inter-failure interval in minutes (default: `10.0`).
+
+* `--dt_step` Grid-search step size for `--attack_timing grid` in minutes (default: `1.0`).
+
+* `--ramp_rate_source` Use ramp limits from the case file (`case`) or a uniform default (`default`).
+
+* `--ramp_rate_default` Default ramp rate as a fraction of generator Pmax per minute when case data is unavailable (default: `0.05`).
+
+## SEQUIN-T
+
+SEQUIN-T (this fork) adds timing-aware sequential attacks on top of the original [SEQUIN](https://github.com/andrewgchio/SEQUIN) framework. Use `--problem SEQUIN-T` to run the timing-aware variant.
+
+### Quick start
+
+Run SEQUIN-T on the IEEE 14-bus case with grid search over attack timing:
+
+```
+julia --project=. src/main.jl \
+      --use_separate_budgets \
+      --rerun \
+      --case pglib_opf_case14_ieee.m \
+      --problem SEQUIN-T \
+      -l 2 -k 2 \
+      --attack_timing grid \
+      --dt_min 0.5 \
+      --dt_max 5.0 \
+      --dt_step 0.5 \
+      --ramp_rate_source default \
+      --ramp_rate_default 0.05
+```
+
+Fixed timing (backward-compatible with original SEQUIN behavior, using `--dt_max` as the inter-failure gap):
+
+```
+julia --project=. src/main.jl \
+      --use_separate_budgets \
+      --rerun \
+      --case pglib_opf_case14_ieee.m \
+      --problem SEQUIN-T \
+      -l 2 -k 2 \
+      --attack_timing fixed \
+      --dt_max 5.0 \
+      --ramp_rate_default 0.05
+```
+
+Results are written to `output/log/` in the same CSV format as other problem types.
+
+### Experiments
+
+Standalone scripts in the repo root exercise SEQUIN-T hypotheses and produce plots under `output/`. Run each from the project root with `julia --project=. <script>.jl`.
+
+| Script | Purpose |
+|--------|---------|
+| `simple_timing_demo.jl` | Minimal demo: ramp constraints alone show timing affects load shed (no line interdiction). |
+| `demonstrate_timing_matters.jl` | Sequential attack demo comparing fixed vs. strategic timing on IEEE 14-bus. |
+| `experiment_h1_timing_matters.jl` | Hypothesis H1: variable timing increases disruption when ramp limits bind. Saves `output/experiment_h1_results.json`. |
+| `experiment_h1_deterministic.jl` | Deterministic version of H1 with fixed line selection. Saves `output/experiment_h1_deterministic.json`. |
+| `full_attack_scenarios_scaling.jl` | Scaling study across small/medium/large networks; timing strategies and ramp sensitivity. |
+| `robust_attack_scenarios_scaling.jl` | Same as above with islanding-aware line selection. |
+| `analyze_timing_results.jl` | Post-process H1 results; generates peak-disruption plots in `output/`. |
+| `plot_results.jl` | General plotting helper for experiment JSON output. |
+
+Example workflow:
+
+```
+# 1. Run the core timing hypothesis experiment
+julia --project=. experiment_h1_timing_matters.jl
+
+# 2. Analyze and plot results
+julia --project=. analyze_timing_results.jl
+
+# 3. Quick sanity check (runs in seconds on case 14)
+julia --project=. simple_timing_demo.jl
+```
+
+### Tests
+
+```
+julia --project=. src/test/test_defender_timed.jl
+julia --project=. src/test/test_timing_granular.jl
+```
+
+Requires a Gurobi license (same as original SEQUIN).
 
 ## GUI Toolkit
 
